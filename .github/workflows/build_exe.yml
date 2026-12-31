@@ -9,15 +9,41 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify project structure
+        shell: pwsh
+        run: |
+          if (!(Test-Path "main.py")) { throw "main.py missing at repository root" }
+          if (!(Test-Path "templates/index.html")) { throw "templates/index.html missing at repository root" }
+          if (!(Test-Path "main.spec")) { throw "main.spec missing at repository root" }
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-      - run: |
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        shell: pwsh
+        run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt pyinstaller
-      - run: pyinstaller --noconfirm --onefile --windowed --add-data "templates;templates" main.py
-      - uses: actions/upload-artifact@v4
+
+      - name: Build Windows EXE with spec
+        shell: pwsh
+        run: pyinstaller --noconfirm --clean main.spec
+
+      - name: Verify EXE output
+        shell: pwsh
+        run: |
+          if (!(Test-Path "dist/main.exe")) { throw "dist/main.exe was not created" }
+          Get-Item "dist/main.exe" | Select-Object Name, Length
+
+      - name: Upload EXE artifact
+        uses: actions/upload-artifact@v4
         with:
           name: kycflow-studio-windows
           path: dist/main.exe
+          if-no-files-found: error
