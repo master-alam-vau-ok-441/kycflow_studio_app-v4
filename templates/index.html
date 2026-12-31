@@ -1,1 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KYC Flow Studio v5</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body {
+      background: #0c0916; color: #e6e9f2; min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: 20px; overflow-x: hidden;
+    }
+    .top-bar { width: 100%; max-width: 900px; display: flex; justify-content: flex-end; gap: 18px; padding: 10px 8px; }
+    .icon-btn { background: transparent; border: none; cursor: pointer; font-size: 22px; }
+    .gift-icon { color: #f5a623; }
+    .bell-icon { color: #cbd5e1; }
 
+    .center-hub {
+      display: flex; align-items: center; justify-content: center; padding: 48px 36px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 35%, rgba(16, 185, 129, 0.14), rgba(139, 92, 246, 0.18) 55%, rgba(12, 9, 22, 0.0) 75%);
+      box-shadow: 0 0 90px rgba(88, 28, 135, 0.28);
+    }
+    .grid-2x2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; max-width: 480px; width: 100%; }
+    .card {
+      background: rgba(20, 17, 38, 0.85); border-radius: 18px; padding: 34px 20px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+      cursor: pointer; transition: all 0.25s ease; min-width: 185px; backdrop-filter: blur(8px);
+    }
+    .card:hover { transform: translateY(-4px); background: rgba(30, 26, 54, 0.95); }
+    .card-icon { font-size: 30px; }
+    .card-title { font-size: 13px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; }
+    .card.cam { border: 1px solid rgba(16, 185, 129, 0.45); color: #10b981; }
+    .card.ai { border: 1px solid rgba(139, 92, 246, 0.45); color: #a78bfa; }
+    .card.obs { border: 1px solid rgba(245, 158, 11, 0.45); color: #f59e0b; }
+    .card.doc { border: 1px solid rgba(14, 165, 233, 0.45); color: #38bdf8; }
+
+    .bottom-section { display: flex; flex-direction: column; align-items: center; gap: 18px; padding-bottom: 12px; }
+    .dock { display: flex; gap: 20px; }
+    .dock-btn {
+      width: 54px; height: 54px; border-radius: 50%; background: rgba(34, 26, 62, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.08); display: flex; align-items: center; justify-content: center;
+      font-size: 20px; cursor: pointer;
+    }
+    .dock-send { color: #38bdf8; }
+    .dock-box { color: #10b981; }
+    .dock-cart { color: #ec4899; }
+    .footer-brand { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #94a3b8; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981; }
+
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(6, 4, 14, 0.88);
+      backdrop-filter: blur(6px); align-items: center; justify-content: center; z-index: 100; padding: 14px;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: #141126; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 18px;
+      width: 100%; max-width: 600px; max-height: 92vh; overflow-y: auto; padding: 20px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; font-size: 16px; font-weight: 700; }
+    .close-btn { background: none; border: none; color: #94a3b8; font-size: 20px; cursor: pointer; }
+    .drop-zone {
+      width: 100%; padding: 14px; border: 2px dashed rgba(255, 255, 255, 0.25);
+      border-radius: 12px; text-align: center; font-size: 13px; cursor: pointer;
+    }
+    .drop-zone.cam-dz { border-color: rgba(16, 185, 129, 0.6); color: #10b981; background: rgba(16, 185, 129, 0.06); }
+    .drop-zone.ai-dz { border-color: rgba(167, 139, 250, 0.6); color: #a78bfa; background: rgba(167, 139, 250, 0.06); }
+    .preview-box {
+      width: 100%; min-height: 230px; border-radius: 12px; background: #0c0916;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .preview-box img { width: 100%; max-height: 310px; object-fit: contain; }
+    .panel { background: #0e0b1d; border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: center; }
+    .preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .preset-btn { padding: 8px 6px; border-radius: 8px; border: 1px solid rgba(167, 139, 250, 0.4); background: #17132c; color: #e2e8f0; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .preset-btn.active { background: #8b5cf6; color: #fff; border-color: #8b5cf6; }
+    .dpad { display: grid; grid-template-columns: repeat(3, 42px); gap: 5px; justify-content: center; }
+    .dpad button { height: 34px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.15); background: #18142e; color: #fff; font-weight: 700; cursor: pointer; }
+    input, select { width: 100%; padding: 9px 11px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.15); background: #0c0916; color: #fff; font-size: 13px; }
+    .btn { padding: 10px 14px; border-radius: 10px; border: none; font-weight: 700; cursor: pointer; }
+    .status { font-size: 12px; color: #38bdf8; min-height: 16px; }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <button class="icon-btn gift-icon" onclick="alert('No active rewards yet.')">🎁</button>
+    <button class="icon-btn bell-icon" onclick="alert('All systems operational.')">🔔</button>
+  </div>
+
+  <div class="center-hub">
+    <div class="grid-2x2">
+      <div class="card cam" onclick="openModule('cam')">
+        <div class="card-icon">🎥</div>
+        <div class="card-title">Virtual Camera</div>
+      </div>
+      <div class="card ai" onclick="openModule('ai')">
+        <div class="card-icon">🤖</div>
+        <div class="card-title">Deepfake AI</div>
+      </div>
+      <div class="card obs" onclick="openModule('obs')">
+        <div class="card-icon">📡</div>
+        <div class="card-title">OBS Connect</div>
+      </div>
+      <div class="card doc" onclick="openModule('doc')">
+        <div class="card-icon">📄</div>
+        <div class="card-title">Create Doc</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-section">
+    <div class="dock">
+      <button class="dock-btn dock-send" onclick="alert('Telegram/channel placeholder.')">➤</button>
+      <button class="dock-btn dock-box" onclick="closeAllModules()">▣</button>
+      <button class="dock-btn dock-cart" onclick="alert('Store placeholder.')">🛒</button>
+    </div>
+    <div class="footer-brand"><span class="status-dot"></span><span>Powered by @kycflow</span></div>
+  </div>
+
+  <!-- 1. VIRTUAL CAMERA -->
+  <div class="modal-overlay" id="modal-cam">
+    <div class="modal">
+      <div class="modal-header">
+        <span style="color:#10b981;">🎥 Virtual Camera (Image / Video / Webcam)</span>
+        <button class="close-btn" onclick="closeAllModules()">✕</button>
+      </div>
+      <div class="drop-zone cam-dz" id="cam-dz" onclick="document.getElementById('cam-file').click()">
+        📥 Drag &amp; drop any image or video here (all resolutions)
+        <input type="file" id="cam-file" accept="image/*,video/*" style="display:none;" />
+      </div>
+      <div class="preview-box" id="cam-box"><span style="color:#64748b;">Virtual Camera stopped</span></div>
+      <div class="status" id="cam-status"></div>
+      <div class="panel">
+        <div class="row-2">
+          <label style="font-size:12px;">Zoom: <span id="cam-zoom-v">1.00x</span>
+            <input type="range" id="cam-zoom" min="0.5" max="3.5" step="0.05" value="1.0" oninput="syncCam(true)" />
+          </label>
+          <label style="font-size:12px;">Resolution Fit
+            <select id="cam-fit" onchange="syncCam(true)">
+              <option value="contain">Contain</option>
+              <option value="cover">Cover</option>
+              <option value="stretch">Stretch</option>
+            </select>
+          </label>
+        </div>
+        <div class="dpad">
+          <div></div><button onclick="nudgeCam(0,-0.15)">↑</button><div></div>
+          <button onclick="nudgeCam(-0.15,0)">←</button><button onclick="resetCam()">◎</button><button onclick="nudgeCam(0.15,0)">→</button>
+          <div></div><button onclick="nudgeCam(0,0.15)">↓</button><div></div>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button class="btn" style="flex:1; background:#10b981; color:#0c0916;" onclick="startCamWebcam()">Webcam</button>
+        <button class="btn" style="flex:1; background:#ef4444; color:#fff;" onclick="stopCam()">Stop</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. DEEPFAKE AI -->
+  <div class="modal-overlay" id="modal-ai">
+    <div class="modal">
+      <div class="modal-header">
+        <span style="color:#a78bfa;">🤖 Deepfake AI (Face Motion &amp; Liveness)</span>
+        <button class="close-btn" onclick="closeAllModules()">✕</button>
+      </div>
+      <div class="drop-zone ai-dz" id="ai-dz" onclick="document.getElementById('ai-file').click()">
+        📥 Drag &amp; drop a portrait photo here
+        <input type="file" id="ai-file" accept="image/*" style="display:none;" />
+      </div>
+      <div class="preview-box" id="ai-box"><span style="color:#64748b;">AI Motion stopped</span></div>
+      <div class="status" id="ai-status"></div>
+      <div class="panel">
+        <div class="preset-grid">
+          <button class="preset-btn active" data-m="center" onclick="setAI('center', this)">🧍 Stand Straight</button>
+          <button class="preset-btn" data-m="turn_right" onclick="setAI('turn_right', this)">↪️ Turn Right</button>
+          <button class="preset-btn" data-m="turn_left" onclick="setAI('turn_left', this)">↩️ Turn Left</button>
+          <button class="preset-btn" data-m="look_up" onclick="setAI('look_up', this)">⬆️ Look Up</button>
+          <button class="preset-btn" data-m="smile" onclick="setAI('smile', this)">😊 Smooth Smile</button>
+          <button class="preset-btn" data-m="liveness_auto" onclick="setAI('liveness_auto', this)">✨ Auto Liveness</button>
+        </div>
+        <div class="row-2">
+          <label style="font-size:12px;">Filter
+            <select id="ai-filter" onchange="syncAI(true)">
+              <option value="smooth">Skin Smooth</option>
+              <option value="enhance">Studio Enhance</option>
+              <option value="none">None</option>
+            </select>
+          </label>
+          <label style="font-size:12px;">Intensity: <span id="ai-int-v">1.0x</span>
+            <input type="range" id="ai-int" min="0.2" max="2.2" step="0.1" value="1.0" oninput="syncAI(true)" />
+          </label>
+        </div>
+      </div>
+      <button class="btn" style="background:#ef4444; color:#fff;" onclick="stopAI()">Stop AI Motion</button>
+    </div>
+  </div>
+
+  <!-- 3. OBS CONNECT -->
+  <div class="modal-overlay" id="modal-obs">
+    <div class="modal">
+      <div class="modal-header">
+        <span style="color:#f59e0b;">📡 OBS Connect</span>
+        <button class="close-btn" onclick="closeAllModules()">✕</button>
+      </div>
+      <input type="text" id="obs-host" value="localhost" placeholder="Host" />
+      <input type="number" id="obs-port" value="4455" placeholder="Port" />
+      <input type="password" id="obs-pass" placeholder="WebSocket Password (optional)" />
+      <div style="display:flex; gap:10px;">
+        <button class="btn" style="flex:1; background:#f59e0b; color:#0c0916;" onclick="connectOBS()">Connect OBS</button>
+        <button class="btn" style="flex:1; background:#10b981; color:#0c0916;" onclick="toggleOBSVCam(true)">Start OBS VCam</button>
+        <button class="btn" style="flex:1; background:#ef4444; color:#fff;" onclick="toggleOBSVCam(false)">Stop OBS VCam</button>
+      </div>
+      <div class="status" id="obs-status"></div>
+    </div>
+  </div>
+
+  <!-- 4. CREATE DOC -->
+  <div class="modal-overlay" id="modal-doc">
+    <div class="modal">
+      <div class="modal-header">
+        <span style="color:#38bdf8;">📄 Create Doc (QR &amp; Barcode)</span>
+        <button class="close-btn" onclick="closeAllModules()">✕</button>
+      </div>
+      <input type="text" id="doc-text" placeholder="Enter text, ID, or URL" />
+      <div style="display:flex; gap:10px;">
+        <button class="btn" style="flex:1; background:#0ea5e9; color:#fff;" onclick="makeDoc('qr')">Generate QR</button>
+        <button class="btn" style="flex:1; background:#14b8a6; color:#fff;" onclick="makeDoc('barcode')">Generate Barcode</button>
+      </div>
+      <div class="preview-box" id="doc-box"><span style="color:#64748b;">No code generated yet</span></div>
+    </div>
+  </div>
+
+  <script>
+    let camPanX = 0, camPanY = 0, aiMotion = 'center', camHasStream = false, aiHasStream = false;
+
+    function openModule(id) {
+      closeAllModules();
+      document.getElementById('modal-' + id).classList.add('active');
+    }
+    function closeAllModules() {
+      document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active'));
+    }
+
+    async function uploadCamMedia(file) {
+      const fd = new FormData(); fd.append('file', file);
+      const res = await fetch('/api/cam/set-media', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.status !== 'ok') {
+        document.getElementById('cam-status').innerText = 'Error: ' + (data.message || 'Upload failed');
+        return;
+      }
+      document.getElementById('cam-status').innerText = `Active (${data.mode})`;
+      camHasStream = true;
+      document.getElementById('cam-box').innerHTML = `<img src="/api/cam/stream?t=${Date.now()}" />`;
+    }
+
+    const camDz = document.getElementById('cam-dz');
+    const camFile = document.getElementById('cam-file');
+    camDz.addEventListener('dragover', e => { e.preventDefault(); });
+    camDz.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) uploadCamMedia(e.dataTransfer.files[0]); });
+    camFile.addEventListener('change', e => { if (e.target.files.length) uploadCamMedia(e.target.files[0]); });
+
+    async function startCamWebcam() {
+      const fd = new FormData(); fd.append('active', 'true'); fd.append('mode', 'webcam');
+      await fetch('/api/cam/controls', { method: 'POST', body: fd });
+      document.getElementById('cam-status').innerText = 'Active (webcam)';
+      camHasStream = true;
+      document.getElementById('cam-box').innerHTML = `<img src="/api/cam/stream?t=${Date.now()}" />`;
+    }
+    async function stopCam() {
+      const fd = new FormData(); fd.append('active', 'false');
+      await fetch('/api/cam/controls', { method: 'POST', body: fd });
+      camHasStream = false;
+      document.getElementById('cam-status').innerText = '';
+      document.getElementById('cam-box').innerHTML = '<span style="color:#64748b;">Virtual Camera stopped</span>';
+    }
+    function nudgeCam(dx, dy) { camPanX = Math.max(-1, Math.min(1, camPanX + dx)); camPanY = Math.max(-1, Math.min(1, camPanY + dy)); syncCam(camHasStream); }
+    function resetCam() { camPanX = 0; camPanY = 0; document.getElementById('cam-zoom').value = 1.0; syncCam(camHasStream); }
+    async function syncCam(keepActive) {
+      const z = parseFloat(document.getElementById('cam-zoom').value);
+      document.getElementById('cam-zoom-v').innerText = z.toFixed(2) + 'x';
+      const fd = new FormData();
+      fd.append('active', keepActive ? 'true' : 'false');
+      fd.append('zoom', z);
+      fd.append('pan_x', camPanX);
+      fd.append('pan_y', camPanY);
+      fd.append('fit_mode', document.getElementById('cam-fit').value);
+      await fetch('/api/cam/controls', { method: 'POST', body: fd });
+    }
+
+    const aiDz = document.getElementById('ai-dz');
+    const aiFile = document.getElementById('ai-file');
+    async function loadAIPhoto(file) {
+      const fd = new FormData(); fd.append('file', file);
+      const res = await fetch('/api/ai/set-photo', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.status !== 'ok') {
+        document.getElementById('ai-status').innerText = 'Error: ' + (data.message || 'Failed');
+        return;
+      }
+      aiHasStream = true;
+      document.getElementById('ai-status').innerText = 'AI Motion active';
+      document.getElementById('ai-box').innerHTML = `<img src="/api/ai/stream?t=${Date.now()}" />`;
+    }
+    aiDz.addEventListener('dragover', e => { e.preventDefault(); });
+    aiDz.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) loadAIPhoto(e.dataTransfer.files[0]); });
+    aiFile.addEventListener('change', e => { if (e.target.files.length) loadAIPhoto(e.target.files[0]); });
+    function setAI(m, btn) {
+      aiMotion = m;
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      syncAI(aiHasStream);
+    }
+    async function syncAI(keepActive) {
+      const intensity = parseFloat(document.getElementById('ai-int').value);
+      document.getElementById('ai-int-v').innerText = intensity.toFixed(1) + 'x';
+      const fd = new FormData();
+      fd.append('active', keepActive ? 'true' : 'false');
+      fd.append('motion', aiMotion);
+      fd.append('filter_style', document.getElementById('ai-filter').value);
+      fd.append('intensity', intensity);
+      await fetch('/api/ai/controls', { method: 'POST', body: fd });
+    }
+    async function stopAI() {
+      const fd = new FormData(); fd.append('active', 'false');
+      await fetch('/api/ai/controls', { method: 'POST', body: fd });
+      aiHasStream = false;
+      document.getElementById('ai-status').innerText = '';
+      document.getElementById('ai-box').innerHTML = '<span style="color:#64748b;">AI Motion stopped</span>';
+    }
+
+    async function connectOBS() {
+      const fd = new FormData();
+      fd.append('host', document.getElementById('obs-host').value);
+      fd.append('port', document.getElementById('obs-port').value);
+      fd.append('password', document.getElementById('obs-pass').value);
+      const res = await fetch('/api/obs/connect', { method: 'POST', body: fd });
+      const data = await res.json();
+      document.getElementById('obs-status').innerText = data.status === 'connected' ? `Connected (OBS v${data.obs_version})` : `Error: ${data.message}`;
+    }
+    async function toggleOBSVCam(enable) {
+      const fd = new FormData(); fd.append('enable', enable ? 'true' : 'false');
+      const res = await fetch('/api/obs/virtualcam-toggle', { method: 'POST', body: fd });
+      const data = await res.json();
+      document.getElementById('obs-status').innerText = data.status === 'ok' ? (enable ? 'OBS Virtual Cam Started' : 'OBS Virtual Cam Stopped') : `Error: ${data.message}`;
+    }
+
+    async function makeDoc(type) {
+      const text = document.getElementById('doc-text').value.trim();
+      if (!text) return alert('Enter text or URL');
+      const fd = new FormData(); fd.append('data', text);
+      const res = await fetch('/api/doc/' + type, { method: 'POST', body: fd });
+      if (!res.ok) {
+        const err = await res.json();
+        return alert(err.message || 'Failed');
+      }
+      const blob = await res.blob();
+      document.getElementById('doc-box').innerHTML = `<img src="${URL.createObjectURL(blob)}" />`;
+    }
+  </script>
+</body>
+</html>
